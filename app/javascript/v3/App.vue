@@ -1,8 +1,14 @@
 <script>
 import SnackbarContainer from './components/SnackBar/Container.vue';
+import { useI18n } from 'vue-i18n';
+import { loadLocaleMessages } from 'dashboard/i18n';
 
 export default {
   components: { SnackbarContainer },
+  setup() {
+    const i18n = useI18n({ useScope: 'global' });
+    return { i18n };
+  },
   data() {
     return { theme: 'light' };
   },
@@ -34,9 +40,10 @@ export default {
         }
       };
     },
-    setLocale(locale) {
+    async setLocale(locale) {
       if (locale) {
-        this.$root.$i18n.locale = locale;
+        await loadLocaleMessages(this.i18n, locale);
+        this.i18n.locale.value = locale;
       }
     },
   },

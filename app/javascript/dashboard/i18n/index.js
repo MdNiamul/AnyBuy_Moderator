@@ -1,5 +1,8 @@
-// One line per dashboard locale enabled in config/initializers/languages.rb.
-// A locale enabled there but missing here renders in English until its line is added.
+const englishLocaleFiles = import.meta.glob('./locale/en/*.json', {
+  eager: true,
+  import: 'default',
+});
+
 const localeFiles = import.meta.glob(
   [
     './locale/ar/*.json',
@@ -46,14 +49,45 @@ const localeFiles = import.meta.glob(
     './locale/zh_CN/*.json',
     './locale/zh_TW/*.json',
   ],
-  { eager: true, import: 'default' }
+  { import: 'default' }
 );
+export const supportedLocales = [
+  ...new Set(Object.keys(localeFiles).map(path => path.split('/')[2])),
+];
+const messages = {
+  en: Object.assign({}, ...Object.values(englishLocaleFiles)),
+};
+const localeLoads = new Map();
 
-const messages = {};
+export const loadLocaleMessages = async (i18n, locale) => {
+  if (!locale) return;
 
-Object.entries(localeFiles).forEach(([path, translations]) => {
-  const locale = path.split('/')[2];
-  messages[locale] = { ...messages[locale], ...translations };
-});
+  if (messages[locale]) {
+    i18n.setLocaleMessage(locale, messages[locale]);
+    return;
+  }
+
+  let localeLoad = localeLoads.get(locale);
+  if (!localeLoad) {
+    const files = Object.entries(localeFiles).filter(
+      ([path]) => path.split('/')[2] === locale
+    );
+    if (files.length === 0) return;
+
+    localeLoad = Promise.all(files.map(([, load]) => load())).then(
+      translations => Object.assign({}, ...translations)
+    );
+    localeLoads.set(locale, localeLoad);
+  }
+
+  try {
+    messages[locale] = await localeLoad;
+  } catch (error) {
+    localeLoads.delete(locale);
+    throw error;
+  }
+
+  i18n.setLocaleMessage(locale, messages[locale]);
+};
 
 export default messages;

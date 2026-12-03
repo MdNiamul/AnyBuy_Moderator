@@ -17,12 +17,14 @@ import { setColorTheme } from './helper/themeHelper';
 import { isOnOnboardingView } from 'v3/helpers/RouteHelper';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useFontSize } from 'dashboard/composables/useFontSize';
+import { useI18n } from 'vue-i18n';
 import {
   registerSubscription,
   verifyServiceWorkerExistence,
 } from './helper/pushHelper';
 import ReconnectService from 'dashboard/helper/ReconnectService';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { loadLocaleMessages } from 'dashboard/i18n';
 
 export default {
   name: 'App',
@@ -42,6 +44,7 @@ export default {
   setup() {
     const router = useRouter();
     const store = useStore();
+    const i18n = useI18n({ useScope: 'global' });
     const { accountId } = useAccount();
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
@@ -50,6 +53,7 @@ export default {
     return {
       router,
       store,
+      i18n,
       currentAccountId: accountId,
       currentFontSize,
       uiSettings,
@@ -104,9 +108,10 @@ export default {
       const mql = window.matchMedia('(prefers-color-scheme: dark)');
       mql.onchange = e => setColorTheme(e.matches);
     },
-    setLocale(locale) {
+    async setLocale(locale) {
       if (locale) {
-        this.$root.$i18n.locale = locale;
+        await loadLocaleMessages(this.i18n, locale);
+        this.i18n.locale.value = locale;
       }
     },
     async initializeAccount() {

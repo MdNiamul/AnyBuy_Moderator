@@ -33,6 +33,7 @@ ARG NODE_OPTIONS="--max-old-space-size=4096 --openssl-legacy-provider"
 ENV NODE_OPTIONS ${NODE_OPTIONS}
 
 ENV BUNDLE_PATH="/gems"
+ENV MAKEFLAGS="-j1"
 
 RUN apk update && apk add --no-cache \
   openssl \
@@ -77,8 +78,8 @@ RUN bundle config set --local force_ruby_platform true
 
 # Do not install development or test gems in production
 RUN if [ "$RAILS_ENV" = "production" ]; then \
-  bundle config set without 'development test'; bundle install -j 4 -r 3; \
-  else bundle install -j 4 -r 3; \
+  bundle config set without 'development test'; bundle install -j 1 -r 1; \
+  else bundle install -j 1 -r 1; \
   fi
 
 COPY package.json pnpm-lock.yaml ./

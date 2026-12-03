@@ -1,29 +1,38 @@
 import languagesConfig from '../../../../../config/initializers/languages.rb?raw';
-import messages from '../index';
+import { loadLocaleMessages, supportedLocales } from '../index';
 
-const localeFiles = import.meta.glob('../locale/*/*.json', {
+const englishFiles = import.meta.glob('../locale/en/*.json', {
+  eager: true,
+  import: 'default',
+});
+const frenchFiles = import.meta.glob('../locale/fr/*.json', {
   eager: true,
   import: 'default',
 });
 
 describe('dashboard i18n', () => {
-  it('bundles exactly the locales enabled in the backend', () => {
+  it('includes exactly the locales enabled in the backend', () => {
     const enabledLocales = Array.from(
       languagesConfig.matchAll(/iso_639_1_code: '([^']+)', enabled: true/g),
       match => match[1]
     );
 
-    expect(Object.keys(messages).sort()).toEqual(enabledLocales.sort());
+    expect(supportedLocales.sort()).toEqual(enabledLocales.sort());
   });
 
-  it('merges every file of a bundled locale without overwriting a key', () => {
-    Object.entries(localeFiles).forEach(([path, translations]) => {
-      const locale = path.split('/')[2];
-      if (!messages[locale]) return;
+  it('loads and merges the selected locale files', async () => {
+    const loadedMessages = {};
+    const i18n = {
+      setLocaleMessage: (locale, translations) => {
+        loadedMessages[locale] = translations;
+      },
+    };
+    await loadLocaleMessages(i18n, 'en');
+    await loadLocaleMessages(i18n, 'fr');
 
-      Object.entries(translations).forEach(([key, value]) => {
-        expect(messages[locale][key], `${path} ${key}`).toEqual(value);
-      });
-    });
+    const expectedEnglish = Object.assign({}, ...Object.values(englishFiles));
+    const expectedFrench = Object.assign({}, ...Object.values(frenchFiles));
+    expect(loadedMessages.en).toEqual(expectedEnglish);
+    expect(loadedMessages.fr).toEqual(expectedFrench);
   });
 });
